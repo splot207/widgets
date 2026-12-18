@@ -1,0 +1,5 @@
+{
+  "name": "jija-widgets",
+  "private": true,
+  "engines": { "node": ">=20" }
+}

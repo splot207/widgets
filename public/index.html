@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>JIJA$ Widgets</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<main id="login" class="card login" hidden>
+  <h1>JIJA<span>$</span> Widgets</h1>
+  <form id="f" autocomplete="on">
+    <label>Usuario<input id="u" name="usuario" autocomplete="username" required></label>
+    <label>Contraseña<input id="c" name="clave" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Entrar</button>
+    <p id="err" class="err" hidden></p>
+  </form>
+</main>
+<main id="panel" hidden>
+  <header><h1>JIJA<span>$</span> Widgets</h1><button id="salir" class="quiet">Salir</button></header>
+  <section class="card hero">
+    <p class="lbl">Ventas de hoy</p>
+    <p id="hoy" class="big">S/ 0</p>
+    <p id="sub" class="lbl"></p>
+  </section>
+  <section class="grid">
+    <div class="card"><p class="lbl">VIP hoy</p><p id="vip" class="mid"></p></div>
+    <div class="card"><p class="lbl">JIJAZOS hoy</p><p id="jz" class="mid"></p></div>
+  </section>
+  <section class="card">
+    <p class="lbl">Meta del mes</p>
+    <p id="mes" class="mid"></p>
+    <div class="track"><div id="barra" class="fill"></div></div>
+  </section>
+  <section class="card">
+    <p class="lbl">Últimos 7 días</p>
+    <div id="semana" class="semana"></div>
+  </section>
+  <p id="act" class="lbl center"></p>
+</main>
+</body>
+</html>
