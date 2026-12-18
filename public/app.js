@@ -25,26 +25,11 @@
   }
 
   async function cargar() {
-    const r = await fetch("/api/stats", { credentials: "same-origin", cache: "no-store" });
-    if (r.status === 401) { $("panel").hidden = true; $("login").hidden = false; return false; }
-    const j = await r.json().catch(() => ({}));
-    $("login").hidden = true; $("panel").hidden = false;
+    const r = await fetch("/api/stats", { cache: "no-store" }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
     if (j.ok) pintar(j.datos); else $("act").textContent = "No se pudo leer los datos";
-    return true;
   }
 
-  $("f").addEventListener("submit", async e => {
-    e.preventDefault();
-    $("err").hidden = true;
-    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ usuario: $("u").value, clave: $("c").value }) });
-    $("c").value = "";
-    if (r.ok) { await cargar(); return; }
-    $("err").textContent = r.status === 429 ? "Muchos intentos. Espera 15 minutos." : r.status === 503 ? "La página aún no tiene usuario y contraseña configurados en Vercel." : "Usuario o contraseña incorrectos.";
-    $("err").hidden = false;
-  });
-  $("salir").addEventListener("click", async () => { await fetch("/api/logout", { method: "POST" }); location.reload(); });
-
   cargar();
-  setInterval(() => { if (!$("panel").hidden) cargar(); }, 5 * 60000);
+  setInterval(cargar, 5 * 60000);
 })();

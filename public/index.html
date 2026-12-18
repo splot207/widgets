@@ -9,17 +9,8 @@
 <script src="/app.js" defer></script>
 </head>
 <body>
-<main id="login" class="card login" hidden>
-  <h1>JIJA<span>$</span> Widgets</h1>
-  <form id="f" autocomplete="on">
-    <label>Usuario<input id="u" name="usuario" autocomplete="username" required></label>
-    <label>Contraseña<input id="c" name="clave" type="password" autocomplete="current-password" required></label>
-    <button type="submit">Entrar</button>
-    <p id="err" class="err" hidden></p>
-  </form>
-</main>
-<main id="panel" hidden>
-  <header><h1>JIJA<span>$</span> Widgets</h1><button id="salir" class="quiet">Salir</button></header>
+<main id="panel">
+  <header><h1>JIJA<span>$</span> Widgets</h1></header>
   <section class="card hero">
     <p class="lbl">Ventas de hoy</p>
     <p id="hoy" class="big">S/ 0</p>
