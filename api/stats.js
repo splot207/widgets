@@ -1,5 +1,5 @@
 // Público: devuelve solo las estadísticas (números, sin nombres).
-const FUENTE = "https://raw.githubusercontent.com/splot207/widgets/main/data/estadisticas.json";
+const FUENTE = "https://xinfo-psi.vercel.app/api/widget";
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");

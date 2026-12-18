@@ -21,7 +21,7 @@
       const l = document.createElement("span"); l.textContent = new Date(x.dia + "T12:00:00Z").toLocaleDateString("es-PE", { weekday: "short", timeZone: "UTC" });
       col.append(v, b, l); return col;
     }));
-    $("act").textContent = d.dia ? "Datos del " + d.dia : "Esperando datos de la PC";
+    $("act").textContent = d.dia ? "Datos del " + d.dia + (d.actualizado ? " · " + new Date(d.actualizado).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) : "") : "Esperando datos de la PC";
   }
 
   async function cargar() {
