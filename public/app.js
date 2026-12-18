@@ -40,7 +40,7 @@
       body: JSON.stringify({ usuario: $("u").value, clave: $("c").value }) });
     $("c").value = "";
     if (r.ok) { await cargar(); return; }
-    $("err").textContent = r.status === 429 ? "Muchos intentos. Espera 15 minutos." : "Usuario o contraseña incorrectos.";
+    $("err").textContent = r.status === 429 ? "Muchos intentos. Espera 15 minutos." : r.status === 503 ? "La página aún no tiene usuario y contraseña configurados en Vercel." : "Usuario o contraseña incorrectos.";
     $("err").hidden = false;
   });
   $("salir").addEventListener("click", async () => { await fetch("/api/logout", { method: "POST" }); location.reload(); });

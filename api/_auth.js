@@ -3,7 +3,9 @@
 const crypto = require("crypto");
 
 const HORAS = 12;
-const llave = () => crypto.createHash("sha256").update("jija|" + (process.env.JIJAS_USER || "") + "|" + (process.env.JIJAS_PASS || "")).digest();
+const USER = () => (process.env.JIJAS_USER || "").trim();
+const PASS = () => (process.env.JIJAS_PASS || "").trim();
+const llave = () => crypto.createHash("sha256").update("jija|" + USER() + "|" + PASS()).digest();
 const firmar = txt => crypto.createHmac("sha256", llave()).update(txt).digest("base64url");
 
 function igual(a, b) {
@@ -19,7 +21,7 @@ function crearSesion() {
 }
 
 function sesionValida(req) {
-  if (!process.env.JIJAS_USER || !process.env.JIJAS_PASS) return false;
+  if (!USER() || !PASS()) return false;
   const m = /(?:^|;\s*)__Host-jija=([^;]+)/.exec(req.headers.cookie || "");
   if (!m) return false;
   const partes = m[1].split(".");
@@ -32,4 +34,4 @@ function sesionValida(req) {
 const cookie = (valor, segundos) =>
   `__Host-jija=${valor}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${segundos}`;
 
-module.exports = { igual, crearSesion, sesionValida, cookie, HORAS };
+module.exports = { USER, PASS, igual, crearSesion, sesionValida, cookie, HORAS };
