@@ -259,8 +259,13 @@ async function crear(avance) {
   let calidad = 1, pr = 1; const topePR = () => Math.min(devicePixelRatio || 1, tactil ? 1.6 : 1.75);
   function medir() { const w = innerWidth, hh = innerHeight; pr = topePR() * calidad; ren.setPixelRatio(pr); ren.setSize(w, hh, false); cam.aspect = w / hh; cam.fov = w < hh ? 62 : 50; cam.updateProjectionMatrix(); }
   addEventListener("resize", medir); medir(); apuntar(); ojo.copy(ojoQ); a.copy(aQ);
-  /** Si la PC va lenta baja la nitidez, y si le sobra la vuelve a subir. */
-  let suma = 0, cuadros = 0, subidas = 0; function ajusta(ms) { if (ms > 250) return; suma += ms; if (++cuadros < 45) return; const m = suma / cuadros; suma = cuadros = 0; if (m > 23 && calidad > .4) { calidad = Math.max(.4, calidad * .84); medir(); } else if (m < 13.5 && calidad < 1 && subidas < 3) { subidas++; calidad = Math.min(1, calidad * 1.15); medir(); } }
+  /** Si la PC va lenta baja la nitidez. Si bajarla no ayuda (el navegador es el que frena), la devuelve y no insiste. */
+  let suma = 0, cuadros = 0, previo = null, libreQ = true;
+  function ajusta(ms) {
+    if (!libreQ || ms > 250) return; suma += ms; if (++cuadros < 60) return; const m = suma / cuadros; suma = cuadros = 0;
+    if (previo && m > previo.m * .92) { calidad = previo.c; previo = null; libreQ = false; medir(); return; }
+    previo = null; if (m > 24 && calidad > .5) { previo = { m, c: calidad }; calidad = Math.max(.5, calidad * .8); medir(); }
+  }
 
   const gira = (de, hasta, k) => de + MathUtils.euclideanModulo(hasta - de + Math.PI, Math.PI * 2) * k - Math.PI * k;
   let t = 0, vel = 0, gol = 0;
