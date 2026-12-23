@@ -1,0 +1,7 @@
+{
+  "name": "oficina-jijas",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}
