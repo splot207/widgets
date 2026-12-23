@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B1622">
+<title>Oficina de Las Jija$</title>
+<link rel="icon" href="/oficina/icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/oficina/estilo.css">
+<script src="/oficina/app.js" defer></script>
+</head>
+<body>
+<canvas id="escena" aria-label="Oficina en 3D. Usa los botones de abajo para ver cada puesto."></canvas>
+<div id="nombres"></div>
+<header id="arriba">
+  <h1><i>$</i> JIJA<i>$</i></h1>
+  <p id="act"></p>
+</header>
+<p id="ayuda"></p>
+<button id="ver" type="button" hidden></button>
+<div id="palanca" hidden><span></span></div>
+<nav id="puestos" aria-label="Puestos de la oficina"></nav>
+<aside id="ficha" hidden aria-live="polite"><button id="cerrar" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><div id="cuerpo"></div></aside>
+<div id="carga"><h2><i>$</i> JIJA<i>$</i></h2><p id="cargando">Abriendo la oficina</p><progress id="barra" max="100" value="4"></progress></div>
+<noscript>Activa JavaScript para ver la oficina.</noscript>
+</body>
+</html>
