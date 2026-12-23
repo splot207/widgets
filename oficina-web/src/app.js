@@ -45,7 +45,7 @@ function cerrar() {
 }
 $("cerrar").addEventListener("click", cerrar);
 $("cuerpo").addEventListener("click", (e) => { const b = e.target.closest("[data-ir]"); if (b) abrir(b.dataset.ir); });
-addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta) cerrar(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && abierta) { e.stopImmediatePropagation(); cerrar(); } });
 
 // ---------------------------------------------------------------- oficina 3D
 /** Dónde te paras (x, z), desde dónde mira la cámara y hacia dónde. */
@@ -55,6 +55,14 @@ const SITIO = {
   est: { pie: [0, -4.6], ojo: [0, 4.4, -1.6], a: [0, 1.75, -10] }, rep: { pie: [3.0, -2.2], ojo: [4.45, 2.9, .9], a: [4.45, 1.5, -3.9] }, jue: { pie: [0, 5.9], ojo: [0, 3.4, 10.4], a: [0, 1.5, 3.7] },
 };
 const ZONA = { vip: [-11.25, -4.6], jz: [11.25, -6.8], cvip: [-11.25, 2.6], cjz: [11.25, 2.6], est: [0, -5.2], rep: [4.45, -2.6], tetris: [-1.95, 5.7], culebra: [1.95, 5.7] };
+/** Asientos: [x, z, altura, hacia dónde miran, quién trabaja ahí]. */
+const N = 0, S = Math.PI, O = Math.PI / 2, E = -Math.PI / 2, ASIENTOS = [
+  ...[0, 1, 2, 3].flatMap((i) => [[-1.8 + i * 1.2, -5.48, .58, N], [-1.8 + i * 1.2, -7.92, .58, S]]),
+  [-11.25, -7.35, .65, S, "vip"], [11.25, -8.05, .65, N, "jz"], [-11.25, 1.75, .65, N, "cvip"], [11.25, 1.75, .65, N, "cjz"],
+  ...[-12.6, -11.6, -10.6].map((x) => [x, -1.55, .5, N]),
+  ...[-1, 1].flatMap((d) => [[-11.85 + d * .72, 8.86, .65, N], [11.85 + d * .72, 8.86, .65, N], [13.9 + d * .49, -3.0 - d * .41, .62, .7], [-5.75, -.2 + d * .5, .5, E], [5.75, -.2 + d * .5, .5, O]]),
+  [-8.35, 4.4, .5, O], [-9.05, 5.5, .5, O], [8.35, 4.4, .5, E], [9.05, 5.5, .5, E], [8.4, -4.6, .5, N], [9.3, -3.5, .5, N], [-1.5, 7.4, .5, N], [1.35, 7.6, .5, N], [0, 8.6, .5, N],
+];
 const RAD = .34, CASA = [0, -.1], ARCO = { x: -15.15, z: -4.35, m: 1.45, centro: [-11.25, -4.35] };
 /** Cómo se visten los del equipo. */
 const EQUIPO = { vip: [1, 5, 0, 2, 0, 2, 0, 1, 0, 0, 1], jz: [2, 1, 0, 0, 2, 3, 2, 1, 2, 0, 0], cvip: [1, 2, 1, 0, 3, 0, 6, 0, 0, 3, 0], cjz: [3, 0, 0, 1, 0, 3, 5, 1, 0, 2, 0], est: [1, 0, 1, 0, 1, 4, 8, 1, 0, 0, 1] };
@@ -118,6 +126,8 @@ async function crear(avance) {
     const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(c.flat()), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const m = new MeshBasicMaterial({ toneMapped: false }); if (n === "win") m.map = ciudad; else (PAN[n] = PAN[n] || []).push(m); agrega(p, g, m);
   }
+  // el monitor de Apuestas VIP también se ve desde la silla del que trabaja ahí
+  { const { p, c } = meta.pantallas.find((q) => q.n === "vip" && q.p === "props"), v = c.map((k) => new Vector3(...k)), nor = v[1].clone().sub(v[0]).cross(v[3].clone().sub(v[0])).normalize().multiplyScalar(-.085), g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([v[1], v[0], v[3], v[2]].flatMap((k) => k.add(nor).toArray())), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); const m = new MeshBasicMaterial({ toneMapped: false }); PAN.vip.push(m); agrega(p, g, m); }
   const pinta1 = (n) => { const t = pantalla(n, D, [{ n: YO.n || "Tú", s: YO.s }, ...[...OTROS.values()].map((o) => o)]); PAN[n][0].map?.dispose(); for (const m of PAN[n]) { m.map = t; m.needsUpdate = true; } };
   const pintar = () => { for (const n in PAN) pinta1(n); };
   const MURO = { n: (c) => c.z < LZ0 - .02, s: (c) => c.z > LZ1 + .02, o: (c) => c.x < -LX - .02, e: (c) => c.x > LX + .02 };
@@ -157,13 +167,28 @@ async function crear(avance) {
     let o = OTROS.get(p.i); if (!o) { const m = new Muneco(p.r); m.g.position.set(p.x, 0, p.z); m.g.rotation.y = p.g; m.g.add(sombra(1.25)); esc.add(m.g); const eti = { e: etiqueta(p.n, "jugador"), o: m.g }; ETI.push(eti); o = { m, eti, v: 0 }; OTROS.set(p.i, o); } else if (String(sana(p.r)) !== String(o.m.r)) o.m.vestir(p.r);
     o.eti.e.textContent = p.n; Object.assign(o, { n: p.n, s: p.s, x: p.x, z: p.z, r: p.g, e: p.e });
   }
-  red = new Red(() => ({ n: YO.n, r: YO.r, s: YO.s, x: +yo.g.position.x.toFixed(2), z: +yo.g.position.z.toFixed(2), g: +(MathUtils.euclideanModulo(yo.g.rotation.y, Math.PI * 2)).toFixed(2), e: juego ? 1 : 0 }), {
-    hola(d) { const hay = new Set(d.L.map((p) => p.i)); for (const i of [...OTROS.keys()]) if (!hay.has(i)) quita(i); d.L.forEach(pon); contar("bien"); D && pinta1("pts"); },
+  red = new Red(() => ({ n: YO.n, r: YO.r, s: YO.s, x: +yo.g.position.x.toFixed(2), z: +yo.g.position.z.toFixed(2), g: +(MathUtils.euclideanModulo(silla ? mira : yo.g.rotation.y, Math.PI * 2)).toFixed(2), e: juego ? 1 : silla ? 2 : 0 }), {
+    hola(d) { miId = d.i; const hay = new Set(d.L.map((p) => p.i)); for (const i of [...OTROS.keys()]) if (!hay.has(i)) quita(i); d.L.forEach(pon); contar("bien"); D && pinta1("pts"); },
     entra(d) { const nuevo = !OTROS.has(d.p.i); pon(d.p); contar("bien"); if (nuevo) avisar(`Entró ${d.p.n}`); pinta1("pts"); }, cambia(d) { pon(d.p); pinta1("pts"); }, sale(d) { quita(d.i); contar("bien"); pinta1("pts"); },
     m(d) { for (const [i, x, z, g, e] of d.m) { const o = OTROS.get(i); if (o) Object.assign(o, { x, z, r: g, e }); } },
     b(d) { bola.position.x = d.b[0]; bola.position.z = d.b[1]; vb.set(d.b[2], 0, d.b[3]); },
     estado(c) { if (c !== "bien") for (const i of [...OTROS.keys()]) quita(i); contar(c); },
   });
+
+  // ---- sentarse: la vista pasa a primera persona
+  let silla = null, mira = 0, baja1 = 0, miId = 0;
+  const cercaDe = (q, a) => Math.hypot(q.x - a[0], q.z - a[1]) < .3, ocupa = (a) => [...OTROS.values()].find((o) => o.e === 2 && cercaDe(o, a)), asientoEn = (x, z, d) => { let m = null; for (const a of ASIENTOS) { const k = Math.hypot(x - a[0], z - a[1]); if (k < d && !ocupa(a)) { d = k; m = a; } } return m; };
+  function sentarse(a) {
+    if (abierta) cerrar(); teclas.clear(); ruta = []; alLlegar = null; meta0.visible = false; silla = a; mira = a[3]; baja1 = -.06; vel = 0; yo.g.position.set(a[0], 0, a[1]); yo.g.rotation.y = a[3]; yo.camina(0, 0, true); yo.sentar(a[2]);
+    modo("sentado", true); $("parar").hidden = false; quitarAyuda(); red.pulso();
+  }
+  function pararse() {
+    if (!silla) return; const [x, z, , r] = silla, p = yo.g.position; silla = null; $("parar").hidden = true; modo("sentado", false); yo.camina(0, 0, true); yo.p.head.rotation.set(0, 0, 0);
+    // el lugar libre más cercano, primero por delante
+    let m = null, md = 9; for (let i = 0; i < 16; i++) for (const d of [.8, 1.1, 1.5]) { const g = r + (i + 1 >> 1) * (i % 2 ? 1 : -1) * Math.PI / 8, q = { x: x - Math.sin(g) * d, z: z - Math.cos(g) * d }; if (d + i * .02 < md && libre(q.x, q.z)) { md = d + i * .02; m = q; } }
+    if (m) { p.x = m.x; p.z = m.z; } else empuja(p); giro = r; alza = .62;
+  }
+  $("parar").addEventListener("click", pararse);
 
   // ---- máquinas de juego
   const CEL = meta.juegos.cel, MAQ = {}, m4 = new Matrix4(), col = COLORES.map((c) => new Color(c));
@@ -171,7 +196,7 @@ async function crear(avance) {
   function poner(k, L) { const im = MAQ[k]; L.forEach(([x, y, c, s], i) => { im.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(x * CEL, -y * CEL, 0)); im.setColorAt(i, col[c]); }); im.count = L.length; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   let juego = null, cual = null, vistos = "";
   function jugar(k) {
-    if (abierta) cerrar(); teclas.clear(); ruta = []; meta0.visible = false; cual = k; juego = k === "tetris" ? new Tetris() : new Culebra(); vistos = ""; const [x] = meta.juegos[k]; yo.g.position.set(x, 0, 5.75); yo.g.rotation.y = 0;
+    if (abierta) cerrar(); pararse(); teclas.clear(); ruta = []; meta0.visible = false; cual = k; juego = k === "tetris" ? new Tetris() : new Culebra(); vistos = ""; const [x] = meta.juegos[k]; yo.g.position.set(x, 0, 5.75); yo.g.rotation.y = 0;
     modo("modo-juego", true); $("juego").hidden = false; $("fin").hidden = true; $("casilla").hidden = k !== "tetris"; $("teclas").textContent = tactil ? "" : k === "tetris" ? "Flechas para mover y girar. Espacio para soltar." : "Flechas para moverte."; $("teclas").hidden = tactil; $("mando").hidden = !tactil; mandos(k); document.activeElement?.blur(); red.pulso();
   }
   function salirJuego() { if (!juego) return; poner(cual, REPOSO[cual]); juego = null; $("juego").hidden = true; modo("modo-juego", false); giro = 0; alza = .55; }
@@ -194,7 +219,7 @@ async function crear(avance) {
   // ---- vestidor
   let ropa = false, antesYo = null;
   function vestidor() {
-    if (abierta) cerrar(); teclas.clear(); ruta = []; ropa = true; antesYo = JSON.stringify(YO); $("nombre").value = YO.n; $("listo").textContent = YO.n ? "Guardar" : "Entrar"; $("vestidor").hidden = false; modo("modo-ropa", true); filas(); if (!tactil) $("nombre").focus();
+    if (abierta) cerrar(); pararse(); teclas.clear(); ruta = []; ropa = true; antesYo = JSON.stringify(YO); $("nombre").value = YO.n; $("listo").textContent = YO.n ? "Guardar" : "Entrar"; $("vestidor").hidden = false; modo("modo-ropa", true); filas(); if (!tactil) $("nombre").focus();
   }
   const viste = () => { yo.vestir(YO.r); if (yo.g.visible) filas(); };
   function filas() {
@@ -215,32 +240,33 @@ async function crear(avance) {
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || ropa) return; corro = e.shiftKey;
     if (juego) { if (e.key === "Escape") return salirJuego(); if (juego.fin) return; const a = e.code === "Space" ? "cae" : TJ[TEC[e.code]]; if (a) { e.preventDefault(); if (!(e.repeat && (a === "cae" || a === "arr"))) juego.accion(a); } return; }
+    if (silla && !abierta && (e.code === "KeyE" || e.key === "Escape")) return pararse();
     if (e.code === "KeyE" && zona && !abierta) return usar();
     const flechas = e.code.startsWith("Arrow"); if (!TEC[e.code] || (abierta && flechas)) return;
-    if (abierta) cerrar(); teclas.add(TEC[e.code]); if (flechas) e.preventDefault(); quitarAyuda();
+    if (abierta) cerrar(); if (silla) pararse(); teclas.add(TEC[e.code]); if (flechas) e.preventDefault(); quitarAyuda();
   });
   addEventListener("keyup", (e) => { corro = e.shiftKey; teclas.delete(TEC[e.code]); }); addEventListener("blur", () => teclas.clear());
-  const usar = () => (JUEGOS[zona] ? jugar(zona) : abrir(zona)); $("ver").addEventListener("click", () => zona && usar());
+  const usar = () => (zona[0] === "#" ? sentarse(ASIENTOS[zona.slice(1)]) : JUEGOS[zona] ? jugar(zona) : abrir(zona)); $("ver").addEventListener("click", () => zona && usar());
   $("palanca").hidden = !tactil; const base = $("palanca"), bolita = base.firstElementChild;
   const moverPal = (e) => { const r = base.getBoundingClientRect(); let x = e.clientX - r.left - 56, y = e.clientY - r.top - 56; const d = Math.hypot(x, y), m = 40; if (d > m) { x *= m / d; y *= m / d; } pal.x = x / m; pal.y = y / m; bolita.style.transform = `translate(${x}px,${y}px)`; };
   base.addEventListener("pointerdown", (e) => { base.setPointerCapture(e.pointerId); moverPal(e); quitarAyuda(); }); base.addEventListener("pointermove", (e) => base.hasPointerCapture(e.pointerId) && moverPal(e));
   const sueltaPal = () => { pal.x = pal.y = 0; bolita.style.transform = ""; }; base.addEventListener("pointerup", sueltaPal); base.addEventListener("pointercancel", sueltaPal);
-  const ray = new Raycaster(), suelo = new Plane(new Vector3(0, 1, 0), 0), tmp = new Vector3(), dedos = new Map(); let arr = null, pinza = 0;
+  const ray = new Raycaster(), suelo = new Plane(new Vector3(0, 1, 0), 0), tmp = new Vector3(), tmp2 = new Vector3(), dedos = new Map(); let arr = null, pinza = 0;
   const acerca = (k) => (zoom = MathUtils.clamp(zoom * k, 3.6, 24));
   lienzo.addEventListener("wheel", (e) => { e.preventDefault(); if (!abierta && !juego && !ropa) acerca(Math.exp(MathUtils.clamp(e.deltaY, -120, 120) * .0012)); }, { passive: false });
   lienzo.addEventListener("pointerdown", (e) => { dedos.set(e.pointerId, [e.clientX, e.clientY]); lienzo.setPointerCapture(e.pointerId); if (dedos.size === 1) arr = { d: 0 }; else { pinza = 0; if (arr) arr.d = 99; } });
   lienzo.addEventListener("pointermove", (e) => {
     const v = dedos.get(e.pointerId); if (!v || !arr) return; const dx = e.clientX - v[0], dy = e.clientY - v[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]);
     if (dedos.size > 1) { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinza && d) acerca(pinza / d); pinza = d; return; }
-    arr.d += Math.hypot(dx, dy); if (arr.d > 6 && !abierta && !juego) { giro -= dx * .006; alza = MathUtils.clamp(alza + dy * .004, .12, 1.35); }
+    arr.d += Math.hypot(dx, dy); if (arr.d > 6 && silla && !abierta) { mira += dx * .0045; baja1 = MathUtils.clamp(baja1 + dy * .0035, -.9, .8); return; } if (arr.d > 6 && !abierta && !juego) { giro -= dx * .006; alza = MathUtils.clamp(alza + dy * .004, .12, 1.35); }
   });
   lienzo.addEventListener("pointercancel", (e) => { dedos.delete(e.pointerId); arr = null; });
   lienzo.addEventListener("pointerup", (e) => {
     dedos.delete(e.pointerId); if (dedos.size) return; const toque = arr && arr.d < 8; arr = null; if (!toque || ropa || juego) return;
     ray.setFromCamera(new Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam);
     for (const k in GENTE) if (ray.intersectObject(GENTE[k].g, true).length) return abrir(k);
-    if (abierta) return; for (const k in MAQ) { const [x, z, y] = meta.juegos[k]; if (ray.ray.intersectPlane(new Plane(new Vector3(0, 0, 1), -z), tmp) && Math.abs(tmp.x - x) < .75 && tmp.y > y && tmp.y < y + 2.8 && cam.position.z > z) return jugar(k); }
-    if (ray.ray.intersectPlane(suelo, tmp)) { const p = { x: tmp.x, z: tmp.z }; empuja(p); ir(p); quitarAyuda(); }
+    if (abierta || silla) return; for (const k in MAQ) { const [x, z, y] = meta.juegos[k]; if (ray.ray.intersectPlane(new Plane(new Vector3(0, 0, 1), -z), tmp) && Math.abs(tmp.x - x) < .75 && tmp.y > y && tmp.y < y + 2.8 && cam.position.z > z) return jugar(k); }
+    if (ray.ray.intersectPlane(suelo, tmp)) { const p = { x: tmp.x, z: tmp.z }, s = asientoEn(p.x, p.z, .55); if (s) ir({ x: s[0], z: s[1] }, () => !ocupa(s) && sentarse(s)); else { empuja(p); ir(p); } quitarAyuda(); }
   });
   function ir(p, fin) { ruta = camino(yo.g.position, p); alLlegar = fin || null; meta0.visible = !fin && ruta.length > 0; if (ruta.length) { meta0.position.x = ruta.at(-1).x; meta0.position.z = ruta.at(-1).z; } }
   const quitarAyuda = () => $("ayuda").classList.add("fuera"), ayuda = () => { $("ayuda").textContent = tactil ? "Camina con la palanca, desliza para mirar y junta los dedos para acercar." : "Camina con W A S D o clic en el piso. Arrastra para mirar, rueda para acercar."; setTimeout(quitarAyuda, 9000); };
@@ -251,13 +277,14 @@ async function crear(avance) {
     const p = yo.g.position, alto = innerWidth <= 760; correQ = corYQ = 0;
     if (juego) { const [x, z, y] = meta.juegos[cual], c = y + CEL * AL / 2, d = cam.aspect < .8 ? 4.3 : 3.7; ojoQ.set(x, c + 1.05, z + d); aQ.set(x, c, z); if (tactil) corYQ = innerHeight * .05; }
     else if (ropa) { const d = 3.5; ojoQ.set(p.x + .35, 1.75, p.z + d); aQ.set(p.x, .98, p.z); const f = $("vestidor"); if (alto) corYQ = f.offsetHeight / 2; else correQ = f.offsetWidth / 2; if (alto) { tmp.subVectors(ojoQ, aQ).multiplyScalar(1.35); ojoQ.addVectors(aQ, tmp); } }
+    else if (silla) { const y = yo.cuerpo.position.y + 1.63, k = Math.cos(baja1), f = silla[4] ? 0 : .16, b = silla[4] ? .24 : 0; ojoQ.set(p.x - Math.sin(mira) * f + Math.sin(silla[3]) * b, y, p.z - Math.cos(mira) * f + Math.cos(silla[3]) * b); aQ.set(ojoQ.x - Math.sin(mira) * k * 4, y + Math.sin(baja1) * 4, ojoQ.z - Math.cos(mira) * k * 4); if (abierta) { if (alto) corYQ = $("ficha").offsetHeight / 2; else correQ = $("ficha").offsetWidth / 2; } }
     else if (abierta) {
       const s = SITIO[abierta]; ojoQ.fromArray(s.ojo); aQ.fromArray(s.a); if (alto) corYQ = $("ficha").offsetHeight / 2; else correQ = $("ficha").offsetWidth / 2;
       tmp.subVectors(ojoQ, aQ).multiplyScalar(cam.aspect < 1 ? 1.5 : cam.aspect < 1.5 ? 1.2 : 1.05); ojoQ.addVectors(aQ, tmp);
     } else { const d = zoom * (cam.aspect < 1 ? 1.15 : 1); aQ.set(p.x, 1.15, p.z); ojoQ.set(p.x + Math.sin(giro) * Math.cos(alza) * d, 1.15 + Math.sin(alza) * d, p.z + Math.cos(giro) * Math.cos(alza) * d); }
   }
   let calidad = 1, pr = 1; const topePR = () => Math.min(devicePixelRatio || 1, tactil ? 1.6 : 1.75);
-  function medir() { const w = innerWidth, hh = innerHeight; pr = topePR() * calidad; ren.setPixelRatio(pr); ren.setSize(w, hh, false); cam.aspect = w / hh; cam.fov = w < hh ? 62 : 50; cam.updateProjectionMatrix(); }
+  function medir() { const w = innerWidth, hh = innerHeight; pr = topePR() * calidad; ren.setPixelRatio(pr); ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); }
   addEventListener("resize", medir); medir(); apuntar(); ojo.copy(ojoQ); a.copy(aQ);
   /** Si la PC va lenta baja la nitidez. Si bajarla no ayuda (el navegador es el que frena), la devuelve y no insiste. */
   let suma = 0, cuadros = 0, previo = null, libreQ = true;
@@ -271,7 +298,7 @@ async function crear(avance) {
   let t = 0, vel = 0, gol = 0;
   function tick(dt) {
     t += dt; const p = yo.g.position; let mx = 0, mz = 0;
-    if (!abierta && !juego && !ropa) { mx = (teclas.has("r") - teclas.has("l")) + pal.x; mz = (teclas.has("d") - teclas.has("u")) + pal.y; }
+    if (silla && !abierta && Math.hypot(pal.x, pal.y) > .5) pararse(); if (!abierta && !juego && !ropa) { mx = (teclas.has("r") - teclas.has("l")) + pal.x; mz = (teclas.has("d") - teclas.has("u")) + pal.y; }
     let L = Math.hypot(mx, mz); const lados = teclas.has("r") - teclas.has("l");
     if (L > .12) { ruta = []; alLlegar = null; meta0.visible = false; const f = Math.min(1, L), c = Math.cos(giro), s = Math.sin(giro); [mx, mz] = [(mx * c + mz * s) / L * f, (mz * c - mx * s) / L * f]; L = f; }
     else if (ruta.length) { const q = ruta[0], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d < .14) { ruta.shift(); L = 0; if (!ruta.length) { meta0.visible = false; alLlegar?.(); alLlegar = null; } } else { mx = dx / d; mz = dz / d; L = 1; } }
@@ -279,9 +306,9 @@ async function crear(avance) {
     vel = MathUtils.damp(vel, L > .12 ? (corro || abierta ? 6.4 : 4.1) * L : 0, 12, dt);
     if (L > .12) { p.x += mx / L * vel * dt; p.z += mz / L * vel * dt; empuja(p); yo.g.rotation.y = gira(yo.g.rotation.y, Math.atan2(mx, mz) + Math.PI, 1 - Math.exp(-12 * dt)); }
     if (ropa) yo.g.rotation.y = gira(yo.g.rotation.y, Math.PI + .12 + (quieto ? 0 : Math.sin(t * .8) * .55), 1 - Math.exp(-6 * dt));
-    yo.camina(vel, dt, quieto); if (juego) { yo.p.armL.rotation.x = yo.p.armR.rotation.x = 1.1; juego.tick(dt); verJuego(); }
+    if (!silla) yo.camina(vel, dt, quieto); else { const w = [...OTROS.entries()].find(([i, o]) => i < miId && o.e === 2 && cercaDe(o, silla)); if (w) pararse(); } if (juego) { yo.p.armL.rotation.x = yo.p.armR.rotation.x = 1.1; juego.tick(dt); verJuego(); }
     miSombra.position.x = aro.position.x = p.x; miSombra.position.z = aro.position.z = p.z;
-    for (const o of OTROS.values()) { const q = o.m.g.position, x0 = q.x, z0 = q.z; q.x = MathUtils.damp(q.x, o.x, 11, dt); q.z = MathUtils.damp(q.z, o.z, 11, dt); if (Math.hypot(o.x - q.x, o.z - q.z) > 5) { q.x = o.x; q.z = o.z; } o.v = MathUtils.damp(o.v, Math.min(7, Math.hypot(q.x - x0, q.z - z0) / dt), 14, dt); o.m.g.rotation.y = gira(o.m.g.rotation.y, o.r, 1 - Math.exp(-12 * dt)); o.m.camina(o.v < .15 ? 0 : o.v, dt, quieto); if (o.e) o.m.p.armL.rotation.x = o.m.p.armR.rotation.x = 1.1; }
+    for (const o of OTROS.values()) { const q = o.m.g.position, x0 = q.x, z0 = q.z; q.x = MathUtils.damp(q.x, o.x, 11, dt); q.z = MathUtils.damp(q.z, o.z, 11, dt); if (Math.hypot(o.x - q.x, o.z - q.z) > 5) { q.x = o.x; q.z = o.z; } o.v = MathUtils.damp(o.v, Math.min(7, Math.hypot(q.x - x0, q.z - z0) / dt), 14, dt); o.m.g.rotation.y = gira(o.m.g.rotation.y, o.r, 1 - Math.exp(-12 * dt)); const as = o.e === 2 && ASIENTOS.find((a) => cercaDe(o, a)); if (as) { q.x = as[0]; q.z = as[1]; o.m.g.rotation.y = as[3]; o.m.sentar(as[2]); o.m.p.head.rotation.y = MathUtils.damp(o.m.p.head.rotation.y, MathUtils.clamp(MathUtils.euclideanModulo(o.r - as[3] + Math.PI, Math.PI * 2) - Math.PI, -1.4, 1.4), 9, dt); } else { o.m.p.head.rotation.y = 0; o.m.camina(o.v < .15 ? 0 : o.v, dt, quieto); } if (o.e === 1) o.m.p.armL.rotation.x = o.m.p.armR.rotation.x = 1.1; }
     // balón
     const o = bola.position, bx = o.x - p.x, bz = o.z - p.z, bd = Math.hypot(bx, bz); if (bd < .55 && vel > .5) { const vx = bx / (bd || 1) * (vel + 2), vz = bz / (bd || 1) * (vel + 2); if (Math.hypot(vx - vb.x, vz - vb.z) > 1.2) red.manda({ t: "b", x: o.x, z: o.z, vx, vz }); vb.set(vx, 0, vz); }
     if (vb.lengthSq() > .0004) { const x0 = o.x, z0 = o.z; o.x += vb.x * dt; o.z += vb.z * dt; const xx = o.x, zz = o.z; if (empuja(o, .2)) { if (vb.x < -.3 && xx < ARCO.x + .75 && Math.abs(zz - ARCO.z) < ARCO.m - .1 && !gol) { gol = 1.6; avisar("¡Gol!"); } if (Math.abs(o.x - xx) > 1e-4) vb.x *= -.6; if (Math.abs(o.z - zz) > 1e-4) vb.z *= -.6; } bola.rotation.x += (o.z - z0) / .2; bola.rotation.z -= (o.x - x0) / .2; vb.multiplyScalar(Math.exp(-1.0 * dt)); }
@@ -291,26 +318,29 @@ async function crear(avance) {
       let yaw = Math.sin(b * .5) * .14; if (cerca) yaw = MathUtils.clamp(MathUtils.euclideanModulo(Math.atan2(p.x - q.x, p.z - q.z) + Math.PI - G.ry + Math.PI, Math.PI * 2) - Math.PI, -1.15, 1.15);
       G.p.head.rotation.y = MathUtils.damp(G.p.head.rotation.y, yaw, 5, dt); if (quieto) continue;
       if (!G.sit) G.p.armR.rotation.x = .9 + Math.sin(b * 1.3) * .25; else { const w = Math.sin(b * .7) > -.3; G.p.armL.rotation.x = 1.12 + Math.max(0, Math.sin(b * 9)) * .08 * w; G.p.armR.rotation.x = 1.12 + Math.max(0, Math.sin(b * 9 + 2)) * .08 * w; } }
+    // quien trabaja ahí deja su silla si alguien se sienta
+    for (const a of ASIENTOS) if (a[4]) GENTE[a[4]].g.visible = silla !== a && !ocupa(a);
     // ¿cerca de algo?
-    let z = null, md = 2.5; for (const k in ZONA) { const d = Math.hypot(p.x - ZONA[k][0], p.z - ZONA[k][1]) * (JUEGOS[k] ? 1.6 : 1); if (d < md) { md = d; z = k; } } if (ropa || !red.activo) z = null;
-    if (z !== zona) { zona = z; $("ver").hidden = !z; if (z) $("ver").textContent = (JUEGOS[z] ? `Jugar ${JUEGOS[z]}` : `Ver ${PUESTOS.find((x) => x.id === z).nombre}`) + (tactil ? "" : " (E)"); }
+    let z = null, md = 2.5; for (const k in ZONA) { const d = Math.hypot(p.x - ZONA[k][0], p.z - ZONA[k][1]) * (JUEGOS[k] ? 1.6 : 1); if (d < md) { md = d; z = k; } } { const s = asientoEn(p.x, p.z, z && JUEGOS[z] ? md : 1.15); if (s) z = "#" + ASIENTOS.indexOf(s); } if (ropa || silla || !red.activo) z = null;
+    if (z !== zona) { zona = z; $("ver").hidden = !z; if (z) $("ver").textContent = (z[0] === "#" ? "Sentarme" : JUEGOS[z] ? `Jugar ${JUEGOS[z]}` : `Ver ${PUESTOS.find((x) => x.id === z).nombre}`) + (tactil ? "" : " (E)"); }
     // cámara
     if (!ruta.length && vel > .5 && L > .12 && lados && !teclas.has("d")) giro -= lados * dt * .5;
-    apuntar(); const s = quieto || !dt ? 1 : 1 - Math.exp(-(abierta || ropa || juego ? 4.5 : 8) * dt); ojo.lerp(ojoQ, s); a.lerp(aQ, s); corre += (correQ - corre) * s; corY += (corYQ - corY) * s; cam.position.copy(ojo); cam.lookAt(a);
+    const fov = (cam.aspect < 1 ? 66 : 52) + (silla ? (silla[4] ? 20 : 8) : 0); if (Math.abs(cam.fov - fov) > .1) { cam.fov = dt && !quieto ? MathUtils.damp(cam.fov, fov, 6, dt) : fov; cam.updateProjectionMatrix(); }
+    apuntar(); const s = quieto || !dt ? 1 : 1 - Math.exp(-(silla ? 14 : abierta || ropa || juego ? 4.5 : 8) * dt); ojo.lerp(ojoQ, s); a.lerp(aQ, s); corre += (correQ - corre) * s; corY += (corYQ - corY) * s; cam.position.copy(ojo); cam.lookAt(a);
     if (Math.abs(corre) > .5 || Math.abs(corY) > .5) cam.setViewOffset(innerWidth, innerHeight, corre, corY, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset();
-    yo.g.visible = miSombra.visible = aro.visible = !juego && !(abierta && Math.hypot(p.x - ojo.x, p.z - ojo.z) < 2.6); aro.visible &&= !ropa; for (const o of OTROS.values()) { const q = o.m.g.position; o.m.g.visible = !((ropa && Math.hypot(q.x - p.x, q.z - p.z - 1.4) < 1.9) || (juego && Math.abs(q.x - ojo.x) < 1.6 && q.z > 4.6 && q.z < ojo.z + 1)); }
+    yo.g.visible = miSombra.visible = aro.visible = !juego && !silla && !(abierta && Math.hypot(p.x - ojo.x, p.z - ojo.z) < 2.6); aro.visible &&= !ropa; for (const o of OTROS.values()) { const q = o.m.g.position; o.m.g.visible = !((ropa && Math.hypot(q.x - p.x, q.z - p.z - 1.4) < 1.9) || (juego && Math.abs(q.x - ojo.x) < 1.6 && q.z > 4.6 && q.z < ojo.z + 1)); }
     for (const k in MAQ) MAQ[k].visible = !PARTE.pj || PARTE.pj.v > .6;
     cam.updateMatrixWorld();
     pies.set(p.x, .3, p.z); cara.set(p.x, 1.5, p.z); paredes(dt, abierta ? [tmp.copy(a).lerp(ojo, .12)] : [pies, cara]);
-    for (const e of ETI) { const q = e.o.position; tmp.set(q.x, 2.12, q.z).project(cam); const ok = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && tmp.y > -1.1 && (1 - tmp.y) / 2 * innerHeight > 96 && !abierta && e.o.visible; e.e.hidden = !ok; if (ok) e.e.style.transform = `translate(${((tmp.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tmp.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; }
+    for (const e of ETI) { const q = e.o.position; tmp.set(q.x, 2.12, q.z).project(cam); const ok = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && tmp.y > -1.1 && (1 - tmp.y) / 2 * innerHeight > 96 && !abierta && e.o.visible && !(silla && TAB.some((w) => tapa(w, cam.position, tmp2.set(q.x, 1.4, q.z)))); e.e.hidden = !ok; if (ok) e.e.style.transform = `translate(${((tmp.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tmp.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; }
   }
   const dibujar = () => ren.render(esc, cam);
   let antes = 0; const vuelta = (ms) => { const real = ms - antes, dt = Math.min(.05, real / 1000 || .016); antes = ms; ajusta(real); tick(dt); dibujar(); };
   lienzo.addEventListener("webglcontextlost", (e) => { e.preventDefault(); ren.setAnimationLoop(null); location.reload(); });
   return {
-    pintar, tick, dibujar, jugar, salirJuego, vestidor, entrar, arrancar: () => ren.setAnimationLoop(vuelta), yo, bola, OTROS, ren, red, camara: (g, h2, z) => { giro = g; alza = h2; zoom = z; }, juego: () => juego, calidad: () => calidad,
-    visitar(id) { teclas.clear(); const [x, z] = SITIO[id].pie, q = { x, z }; empuja(q); ir(q, () => { const s = SITIO[id].a; yo.g.rotation.y = Math.atan2(s[0] - x, s[2] - z) + Math.PI; }); },
-    volver() { ruta = []; meta0.visible = false; const s = ultima; if (s) { giro = s === "cvip" ? .5 : s === "cjz" ? -.5 : 0; alza = .62; } },
+    pintar, tick, dibujar, jugar, sentarse, pararse, ASIENTOS, silla: () => silla, libre, salirJuego, vestidor, entrar, arrancar: () => ren.setAnimationLoop(vuelta), yo, bola, OTROS, ren, red, camara: (g, h2, z) => { giro = g; alza = h2; zoom = z; }, juego: () => juego, calidad: () => calidad,
+    visitar(id) { if (silla) return; teclas.clear(); const [x, z] = SITIO[id].pie, q = { x, z }; empuja(q); ir(q, () => { const s = SITIO[id].a; yo.g.rotation.y = Math.atan2(s[0] - x, s[2] - z) + Math.PI; }); },
+    volver() { if (silla) return; ruta = []; meta0.visible = false; const s = ultima; if (s) { giro = s === "cvip" ? .5 : s === "cjz" ? -.5 : 0; alza = .62; } },
   };
 }
 

@@ -28,7 +28,7 @@ function entra(ws, d) {
   const sid = String(d.sid || "").slice(0, 40); if (sid.length < 8) return null;
   let p = sala.get(sid); const nueva = !p;
   if (nueva) { if (sala.size >= MAX) { ws.send('{"t":"llena"}'); ws.close(); return null; } p = { i: ++turno }; sala.set(sid, p); }
-  const antes = p.ws; Object.assign(p, { ws, fuera: 0, n: nombre(d.n), r: traje(d.r), s: puntos(d.s), x: num(d.x, -LIM[0], LIM[0]), z: num(d.z, -LIM[1], LIM[1]), g: num(d.g, -7, 7), e: 0 });
+  const antes = p.ws; Object.assign(p, { ws, fuera: 0, n: nombre(d.n), r: traje(d.r), s: puntos(d.s), x: num(d.x, -LIM[0], LIM[0]), z: num(d.z, -LIM[1], LIM[1]), g: num(d.g, -7, 7), e: [1, 2].includes(d.e) ? d.e : 0 });
   if (antes && antes !== ws) antes.close();
   manda(p, JSON.stringify({ t: "hola", i: p.i, L: [...sala.values()].filter((q) => q !== p).map(ver) }));
   todos({ t: nueva ? "entra" : "cambia", p: ver(p) }, p);
@@ -51,7 +51,7 @@ wss.on("connection", (ws) => {
     if (!d || typeof d !== "object") return;
     if (d.t === "hola") { if (!p) p = entra(ws, d); return; }
     if (!p || p.ws !== ws) return;
-    if (d.t === "m") { p.x = num(d.x, -LIM[0], LIM[0]); p.z = num(d.z, -LIM[1], LIM[1]); p.g = num(d.g, -7, 7); p.e = d.e === 1 ? 1 : 0; p.sucio = true; }
+    if (d.t === "m") { p.x = num(d.x, -LIM[0], LIM[0]); p.z = num(d.z, -LIM[1], LIM[1]); p.g = num(d.g, -7, 7); p.e = [1, 2].includes(d.e) ? d.e : 0; p.sucio = true; }
     else if (d.t === "yo") { p.n = nombre(d.n); p.r = traje(d.r); p.s = puntos(d.s); todos({ t: "cambia", p: ver(p) }, p); }
     else if (d.t === "b") todos({ t: "b", b: [num(d.x, -LIM[0], LIM[0]), num(d.z, -LIM[1], LIM[1]), num(d.vx, -9, 9), num(d.vz, -9, 9)] }, p);
   });

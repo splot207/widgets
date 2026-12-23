@@ -127,5 +127,6 @@ export class Muneco {
     q.legL.rotation.x = S * .8; q.legR.rotation.x = -S * .8; q.armL.rotation.x = -S * .75; q.armR.rotation.x = S * .75; q.head.rotation.z = S * .03;
     this.cuerpo.position.y = quieto ? 0 : Math.abs(Math.cos(this.fase)) * .05 * am; this.cuerpo.rotation.z = quieto ? 0 : S * .035;
   }
-  sentar() { const q = this.p; q.legL.rotation.x = q.legR.rotation.x = Math.PI / 2; this.cuerpo.position.y = .12; q.armL.rotation.x = q.armR.rotation.x = 1.12; }
+  /** Sentado en un asiento de esa altura (m). */
+  sentar(alto = .65) { const q = this.p; q.legL.rotation.x = q.legR.rotation.x = Math.PI / 2; this.cuerpo.position.y = alto - .53; this.cuerpo.rotation.z = q.head.rotation.z = 0; q.armL.rotation.x = q.armR.rotation.x = 1.12; }
 }

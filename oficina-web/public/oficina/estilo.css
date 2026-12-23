@@ -27,7 +27,7 @@ i{font-style:inherit;color:var(--oro)}
 #puestos button:hover{background:#1b3049}
 #puestos button[aria-pressed=true]{background:var(--oro);color:var(--noche)}
 #puestos button[aria-pressed=true]::before{background:var(--noche)}
-#ver{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--oro);color:var(--noche);font-weight:700;border-radius:14px;padding:12px 24px;box-shadow:0 6px 20px #0B162266;white-space:nowrap}
+#ver,#parar{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--oro);color:var(--noche);font-weight:700;border-radius:14px;padding:12px 24px;box-shadow:0 6px 20px #0B162266;white-space:nowrap}
 #palanca{position:fixed;left:26px;bottom:calc(92px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:#0B162299;border:2px solid #ffffff44;touch-action:none}
 #palanca span{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:var(--oro)}
 #ficha{position:fixed;right:18px;top:18px;bottom:92px;width:min(470px,44vw);background:var(--noche);border-radius:22px;box-shadow:0 18px 50px #0B162288;display:flex;flex-direction:column}
@@ -65,7 +65,7 @@ i{font-style:inherit;color:var(--oro)}
 #carga progress::-webkit-progress-bar{background:var(--panel)}
 #carga progress::-webkit-progress-value{background:var(--oro);transition:width .3s}
 #carga progress::-moz-progress-bar{background:var(--oro)}
-.con-ficha #palanca,.con-ficha #ver,.con-ficha #ayuda{display:none!important}
+.con-ficha #palanca,.con-ficha #ver,.con-ficha #parar,.con-ficha #ayuda{display:none!important}
 .sin3d #palanca,.sin3d #ver,.sin3d #nombres{display:none!important}
 @media (max-width:760px){
   #ficha{left:0;right:0;top:auto;bottom:0;width:auto;height:60vh;height:60dvh;border-radius:22px 22px 0 0}
@@ -146,3 +146,4 @@ details[open] summary b::before{transform:rotate(45deg)}summary span:not([class]
 @media (max-height:520px) and (min-width:761px){#vestidor{top:8px;bottom:8px}#quien{padding:12px 20px 6px}#entrar{padding:8px 20px 12px}#marcador{top:12px}#salir{top:12px}#mando button{width:54px;height:54px}}
 .cifras .largo{font-size:19px;line-height:1.58;white-space:nowrap}
 .dia{margin-top:16px}
+.sentado #palanca{display:none!important}
