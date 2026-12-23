@@ -23,8 +23,8 @@ for (const p of PUESTOS) {
 }
 function abrir(id) {
   if (!D) return;
-  abierta = ultima = id; $("cuerpo").replaceChildren(...ficha(id, D)); $("cuerpo").scrollTop = 0; $("ficha").style.setProperty("--c", PUESTOS.find((p) => p.id === id).c);
-  $("ficha").hidden = false; document.body.classList.add("con-ficha"); for (const k in botones) botones[k].setAttribute("aria-pressed", String(k === id));
+  abierta = ultima = id; $("cuerpo").replaceChildren(...ficha(id, D)); $("ficha").style.setProperty("--c", PUESTOS.find((p) => p.id === id).c);
+  $("ficha").hidden = false; $("cuerpo").scrollTop = 0; document.body.classList.add("con-ficha"); for (const k in botones) botones[k].setAttribute("aria-pressed", String(k === id));
   tresD?.visitar(id);
 }
 function cerrar() {
