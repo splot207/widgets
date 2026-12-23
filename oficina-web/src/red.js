@@ -1,5 +1,5 @@
 // Conexión con los demás: manda dónde estás y recibe dónde están ellos.
-const VUELTA = 270e3, QUIETO = 180e3, OCULTO = 15e3;
+const VUELTA = 270e3, QUIETO = 180e3, SENTADO = 600e3, OCULTO = 15e3;
 export class Red {
   /** yo(): mis datos. al: lo que pasa cuando llega algo (hola, entra, cambia, sale, m, b, estado). */
   constructor(yo, al) {
@@ -22,7 +22,7 @@ export class Red {
   manda(o) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(o)); }
   avisa() { this.manda({ t: "yo", ...this.yo() }); }
   pulso() {
-    if (!this.ws) return; if (Date.now() - this.ultima > QUIETO) return this.corta();
-    const y = this.yo(), m = JSON.stringify({ t: "m", x: y.x, z: y.z, g: y.g, e: y.e }); if (m !== this.antes && this.ws.readyState === 1) { this.antes = m; this.ws.send(m); }
+    if (!this.ws) return; const y = this.yo(); if (Date.now() - this.ultima > (y.e === 2 ? SENTADO : QUIETO)) return this.corta();
+    const m = JSON.stringify({ t: "m", x: y.x, z: y.z, g: y.g, e: y.e }); if (m !== this.antes && this.ws.readyState === 1) { this.antes = m; this.ws.send(m); }
   }
 }
