@@ -3,5 +3,8 @@
   "private": true,
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
   }
 }

@@ -14,5 +14,7 @@ Proyecto de Vercel aparte, con esa carpeta como raíz. Rutas desde `oficina-web/
 
 - `public/oficina/`: la página. `app.js` se arma desde `src/` con
   `npx esbuild src/app.js --bundle --minify --target=es2021 --format=iife --legal-comments=eof --outfile=public/oficina/app.js` (necesita `three`).
-- `data/oficina.json` (raíz del repo) en la rama `datos`: lo sube Jija$ Control cada 15 min (`oficina.py`). Esa rama no se despliega.
+- `data/oficina.json` (raíz del repo) en la rama `datos`: lo sube Jija$ Control cada 2 min si algo cambió (`oficina.py`). Esa rama no se despliega.
+- `api/ws.js`: sala multijugador (WebSocket). Todo en memoria, sin guardar nombres ni IP.
+- `src/muneco.js` (personajes y ropa), `src/red.js` (conexión), `src/juegos.js` (Tetris y Culebra).
 - `api/oficina.js`: devuelve ese archivo. Si falla, la página usa `public/oficina/datos.json`.

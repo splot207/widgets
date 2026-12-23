@@ -17,11 +17,25 @@
   <h1><i>$</i> JIJA<i>$</i></h1>
   <p id="act"></p>
 </header>
+<div id="yo" hidden><p id="gente" role="status"></p><button id="cambiar" type="button">Mi personaje</button></div>
 <p id="ayuda"></p>
+<p id="aviso" role="status" hidden></p>
 <button id="ver" type="button" hidden></button>
 <div id="palanca" hidden><span></span></div>
-<nav id="puestos" aria-label="Puestos de la oficina"></nav>
+<nav id="puestos" aria-label="Puestos de la oficina" hidden></nav>
 <aside id="ficha" hidden aria-live="polite"><button id="cerrar" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><div id="cuerpo"></div></aside>
+<form id="vestidor" hidden autocomplete="off">
+  <div id="quien"><label for="nombre">Tu nombre</label><input id="nombre" maxlength="16" required enterkeyhint="done" autocapitalize="words" spellcheck="false"></div>
+  <div id="ropero"></div>
+  <div id="entrar"><button id="azar" type="button">Al azar</button><button id="listo" type="submit">Entrar</button></div>
+</form>
+<section id="juego" hidden aria-label="Juego">
+  <div id="marcador"><div><span>Puntos</span><b id="puntos">0</b></div><div><span>Nivel</span><b id="nivel">1</b></div><div><span>Tu récord</span><b id="record">0</b></div><div id="casilla"><span>Sigue</span><canvas id="sigue" width="96" height="60"></canvas></div></div>
+  <button id="salir" type="button">Salir</button>
+  <div id="fin" hidden><b>Fin del juego</b><button id="otra" type="button">Jugar otra vez</button></div>
+  <div id="mando" hidden></div>
+  <p id="teclas"></p>
+</section>
 <div id="carga"><h2><i>$</i> JIJA<i>$</i></h2><p id="cargando">Abriendo la oficina</p><progress id="barra" max="100" value="4"></progress></div>
 <noscript>Activa JavaScript para ver la oficina.</noscript>
 </body>
