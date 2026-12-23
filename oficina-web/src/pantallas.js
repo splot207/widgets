@@ -20,8 +20,8 @@ const dibujo = {
     const d = dia(D, (q) => q.vip.length), p = lienzo("APUESTAS VIP", C.a, cual(D, d)), L = d.vip.slice(0, 4);
     if (!L.length) p.T("Sin apuestas todavía", 44, 190, 38, C.s);
     L.forEach((a, i) => { const y = 112 + i * 78; p.caja(44, y, W - 88, 66); p.T(`Apuesta ${i + 1}`, 68, y + 45, 32); p.T(hora(a.hora), 520, y + 45, 32, a.demora <= 0 ? C.v : C.o, 600, "center"); p.T(...[RES[a.estado][0], W - 68, y + 45, 32, RES[a.estado][1], 700, "right"]); });
-    p.T("Para mañana", 484, 474, 28, C.s, 500); p.T(n1(D.vip.manana.length, "apuesta", "apuestas"), 484, 532, 44, D.vip.manana.length ? C.v : C.o, 800);
-    p.T("Hora límite", W - 44, 474, 28, C.s, 500, "right"); p.T("12:00 a. m.", W - 44, 532, 46, C.t, 800, "right"); return p.c;
+    p.T("Para mañana", 460, 474, 28, C.s, 500); p.T(n1(D.vip.manana.length, "apuesta", "apuestas"), 460, 532, 40, D.vip.manana.length ? C.v : C.o, 800);
+    p.T("Hora límite", W - 44, 474, 28, C.s, 500, "right"); p.T("12:00 a. m.", W - 44, 532, 40, C.t, 800, "right"); return p.c;
   },
   jz(D) {
     const d = dia(D, (q) => q.jz.length), p = lienzo("JIJAZOS", C.o, cual(D, d)), L = d.jz.slice(0, 4);
